@@ -1,0 +1,8 @@
+---
+- hosts: jenkinsmaster
+  become: yes
+
+  roles:
+    - java
+    - git
+    - jenkins

@@ -1,0 +1,99 @@
+---
+- name: Install Prometheus on Monitoring VM
+  hosts: monitoring
+  become: yes
+
+  vars:
+    prometheus_version: "3.13.1"
+    prometheus_archive: "prometheus-{{ prometheus_version }}.linux-amd64.tar.gz"
+    prometheus_url: "https://github.com/prometheus/prometheus/releases/download/v{{ prometheus_version }}/{{ prometheus_archive }}"
+    prometheus_dir: "/opt/prometheus-{{ prometheus_version }}.linux-amd64"
+
+  tasks:
+
+    - name: Download Prometheus
+      get_url:
+        url: "{{ prometheus_url }}"
+        dest: "/tmp/{{ prometheus_archive }}"
+        mode: '0644'
+
+    - name: Extract Prometheus
+      unarchive:
+        src: "/tmp/{{ prometheus_archive }}"
+        dest: /opt
+        remote_src: yes
+
+    - name: Set Prometheus binary executable
+      file:
+        path: "{{ prometheus_dir }}/prometheus"
+        mode: '0755'
+
+    - name: Set Promtool binary executable
+      file:
+        path: "{{ prometheus_dir }}/promtool"
+        mode: '0755'
+
+    - name: Create Prometheus configuration
+      copy:
+        dest: "{{ prometheus_dir }}/prometheus.yml"
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          # Prometheus configuration
+
+          global:
+            scrape_interval: 15s
+            evaluation_interval: 15s
+
+          alerting:
+            alertmanagers:
+              - static_configs:
+                  - targets: []
+
+          rule_files: []
+
+          scrape_configs:
+
+            # Monitor Prometheus itself
+            - job_name: "prometheus"
+              static_configs:
+                - targets:
+                    - "localhost:9090"
+                  labels:
+                    app: "prometheus"
+
+            # Monitor Jenkins Master and Jenkins Slave
+            - job_name: "jenkins"
+              static_configs:
+                - targets:
+                    - "172.31.3.160:9100"
+                    - "172.31.7.51:9100"
+
+    - name: Create Prometheus systemd service
+      copy:
+        dest: /etc/systemd/system/prometheus.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Prometheus Server
+          Documentation=https://prometheus.io/docs/introduction/overview/
+          Wants=network-online.target
+          After=network-online.target
+
+          [Service]
+          Restart=on-failure
+          ExecStart={{ prometheus_dir }}/prometheus --config.file={{ prometheus_dir }}/prometheus.yml
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Reload systemd
+      systemd:
+        daemon_reload: yes
+
+    - name: Enable and restart Prometheus
+      systemd:
+        name: prometheus
+        enabled: yes
+        state: restarted

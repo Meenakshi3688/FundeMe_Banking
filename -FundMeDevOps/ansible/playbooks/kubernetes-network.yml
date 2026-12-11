@@ -1,0 +1,14 @@
+---
+- name: Configure Kubernetes Pod Network
+  hosts: k8s-controller
+  become: yes
+
+  tasks:
+
+    - name: Install Flannel pod network
+      become_user: ansibleadmin
+      environment:
+        KUBECONFIG: /home/ansibleadmin/.kube/config
+      command: >
+        kubectl apply
+        -f https://github.com/coreos/flannel/raw/master/Documentation/kube-flannel.yml

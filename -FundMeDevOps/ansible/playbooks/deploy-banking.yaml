@@ -1,0 +1,28 @@
+---
+- name: Deploy Banking Application
+  hosts: kubernetes_controller
+  become: false
+
+  tasks:
+
+    - name: Create deployment manifest
+      template:
+        src: bankingdeploy.yaml
+        dest: /home/ansibleadmin/bankingdeploy-{{ target_env }}.yaml
+
+    - name: Deploy application
+      command: >
+        kubectl apply
+        -f /home/ansibleadmin/bankingdeploy-{{ target_env }}.yaml
+        -n {{ target_env }}
+
+    - name: Verify deployment
+      command: >
+        kubectl get deployment bankingapp-deploy
+        -n {{ target_env }}
+
+      register: deployment_status
+
+    - name: Display deployment status
+      debug:
+        var: deployment_status.stdout

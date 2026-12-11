@@ -1,0 +1,48 @@
+---
+- name: Deploy Banking Application
+  hosts: kubernetes_controller
+  become: false
+
+  vars:
+    source_manifest: "/home/ansibleadmin/workspace/FundMe-Pipeline/bankingdeploy.yaml"
+    destination_manifest: "/home/ansibleadmin/bankingdeploy.yaml"
+    deploy_namespace: "{{ target_env }}"
+
+  tasks:
+
+    - name: Fetch Kubernetes manifest from Jenkins Slave
+      fetch:
+        src: "{{ source_manifest }}"
+        dest: "/tmp/bankingdeploy.yaml"
+        flat: yes
+      delegate_to: jenkinsSlave_vm
+
+    - name: Create Kubernetes manifest with image tag
+      template:
+        src: "/tmp/bankingdeploy.yaml"
+        dest: "{{ destination_manifest }}"
+        owner: ansibleadmin
+        group: ansibleadmin
+        mode: '0644'
+
+    - name: Deploy application to Kubernetes
+      command:
+        cmd: kubectl apply -f {{ destination_manifest }} -n {{ deploy_namespace }}
+
+    - name: Check deployed Pods
+      command:
+        cmd: kubectl get pods -n {{ deploy_namespace }}
+      register: pod_status
+
+    - name: Display Pod status
+      debug:
+        var: pod_status.stdout
+
+    - name: Check deployed Service
+      command:
+        cmd: kubectl get svc -n {{ deploy_namespace }}
+      register: service_status
+
+    - name: Display Service status
+      debug:
+        var: service_status.stdout

@@ -1,0 +1,57 @@
+---
+- name: Install Node Exporter on Jenkins Master and Slave
+  hosts: jenkinsmaster:jenkinsSlave
+  become: yes
+
+  vars:
+    node_exporter_version: "1.12.1"
+    node_exporter_archive: "node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+    node_exporter_url: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/{{ node_exporter_archive }}"
+    node_exporter_dir: "/opt/node_exporter-{{ node_exporter_version }}.linux-amd64"
+
+  tasks:
+
+    - name: Download Node Exporter
+      get_url:
+        url: "{{ node_exporter_url }}"
+        dest: "/tmp/{{ node_exporter_archive }}"
+        mode: '0644'
+
+    - name: Extract Node Exporter
+      unarchive:
+        src: "/tmp/{{ node_exporter_archive }}"
+        dest: /opt
+        remote_src: yes
+
+    - name: Set Node Exporter executable permission
+      file:
+        path: "{{ node_exporter_dir }}/node_exporter"
+        mode: '0755'
+
+    - name: Create Node Exporter systemd service
+      copy:
+        dest: /etc/systemd/system/node_exporter.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Prometheus Node Exporter
+          Documentation=https://prometheus.io/docs/guides/node-exporter/
+          Wants=network-online.target
+          After=network-online.target
+
+          [Service]
+          Restart=on-failure
+          ExecStart={{ node_exporter_dir }}/node_exporter
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Reload systemd
+      systemd:
+        daemon_reload: yes
+
+    - name: Enable and start Node Exporter
+      systemd:
+        name: node_exporter
+        enabled: yes
+        state: started

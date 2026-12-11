@@ -1,0 +1,17 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+
+# SSH Keys
+*.pem
+
+# Ansible
+*.retry
+
+# OS Files
+.DS_Store
+# Vim swap files
+*.swp
+*.swo

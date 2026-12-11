@@ -1,0 +1,36 @@
+---
+- name: Create ansibleadmin on Kubernetes Workers
+  hosts: kubernetes_workers
+  become: yes
+
+  tasks:
+
+    - name: Create ansibleadmin user
+      user:
+        name: ansibleadmin
+        groups: sudo
+        append: yes
+        shell: /bin/bash
+        create_home: yes
+
+    - name: Create SSH directory
+      file:
+        path: /home/ansibleadmin/.ssh
+        state: directory
+        owner: ansibleadmin
+        group: ansibleadmin
+        mode: '0700'
+
+    - name: Add Management VM public key
+      authorized_key:
+        user: ansibleadmin
+        key: "{{ lookup('file', '/home/devopsadmin/.ssh/id_ecdsa.pub') }}"
+        state: present
+
+    - name: Configure passwordless sudo
+      copy:
+        dest: /etc/sudoers.d/ansibleadmin
+        content: "ansibleadmin ALL=(ALL) NOPASSWD:ALL\n"
+        owner: root
+        group: root
+        mode: '0440'

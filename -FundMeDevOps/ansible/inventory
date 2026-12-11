@@ -1,0 +1,17 @@
+[jenkinsmaster]
+jenkinsmasternode1 ansible_ssh_host=172.31.3.160 ansible_ssh_user=ansibleadmin
+
+[jenkinsSlave]
+jenkinsSlave_vm ansible_ssh_host=172.31.7.51 ansible_ssh_user=ansibleadmin
+
+[kubernetes_controller]
+k8s-controller ansible_ssh_host=172.31.2.200 ansible_ssh_user=ansibleadmin
+
+[kubernetes_workers]
+k8s-worker1 ansible_host=172.31.4.197 ansible_user=ansibleadmin
+k8s-worker2 ansible_host=172.31.7.94 ansible_user=ansibleadmin
+k8s-worker3 ansible_host=172.31.3.240 ansible_user=ansibleadmin
+
+[monitoring]
+monitoring_vm ansible_host=172.31.15.116 ansible_user=ansibleadmin
+

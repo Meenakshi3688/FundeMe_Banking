@@ -1,0 +1,9 @@
+---
+- hosts:  jenkinsSlave
+  become: yes
+
+  roles:
+    - java
+    - git
+    - maven
+    - docker

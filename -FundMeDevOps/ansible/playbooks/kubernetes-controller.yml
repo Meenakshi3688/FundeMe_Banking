@@ -1,0 +1,34 @@
+---
+- name: Configure Kubernetes Controller
+  hosts: k8s-controller
+  become: yes
+
+  tasks:
+
+    - name: Create .kube directory for ansibleadmin
+      file:
+        path: /home/ansibleadmin/.kube
+        state: directory
+        owner: ansibleadmin
+        group: ansibleadmin
+        mode: '0755'
+
+    - name: Copy Kubernetes admin configuration
+      copy:
+        src: /etc/kubernetes/admin.conf
+        dest: /home/ansibleadmin/.kube/config
+        remote_src: yes
+        owner: ansibleadmin
+        group: ansibleadmin
+        mode: '0600'
+
+    - name: Check Kubernetes cluster
+      become_user: ansibleadmin
+      environment:
+        KUBECONFIG: /home/ansibleadmin/.kube/config
+      command: kubectl get nodes
+      register: kubectl_nodes
+
+    - name: Display Kubernetes nodes
+      debug:
+        var: kubectl_nodes.stdout

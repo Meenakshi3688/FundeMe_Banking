@@ -1,0 +1,30 @@
+---
+- name: Configure devopsadmin for Jenkins deployment
+  hosts: k8s-controller
+  become: yes
+
+  tasks:
+
+    - name: Create devopsadmin user
+      user:
+        name: devopsadmin
+        shell: /bin/bash
+        groups: sudo
+        append: yes
+        create_home: yes
+
+    - name: Configure passwordless sudo
+      copy:
+        dest: /etc/sudoers.d/devopsadmin
+        content: "devopsadmin ALL=(ALL) NOPASSWD:ALL\n"
+        owner: root
+        group: root
+        mode: '0440'
+
+    - name: Create .ssh directory
+      file:
+        path: /home/devopsadmin/.ssh
+        state: directory
+        owner: devopsadmin
+        group: devopsadmin
+        mode: '0700'
